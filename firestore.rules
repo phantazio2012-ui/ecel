@@ -90,6 +90,24 @@ service cloud.firestore {
         allow delete: if signedIn() && (request.auth.uid == uid || staff('redaction'));
       }
     }
+    // Podcast : morceaux d'audio (gros épisodes), écrits par la rédaction, lisibles par tous
+    match /audioChunks/{id} {
+      allow read: if true;
+      allow write: if staff('redaction');
+    }
+    // Débat : sujets lancés par l'équipe (droit « debat »), avis des membres connectés
+    match /debates/{id} {
+      allow read: if signedIn();
+      allow write: if staff('debat');
+      match /comments/{cid} {
+        allow read: if signedIn();
+        allow create: if notBlocked() && request.resource.data.mid == request.auth.uid;
+        allow update: if signedIn() && resource.data.mid == request.auth.uid
+          && request.resource.data.mid == request.auth.uid;
+        allow delete: if signedIn() &&
+          (resource.data.mid == request.auth.uid || staff('debat') || staff('members'));
+      }
+    }
     match /teachings/{id} {
       allow read: if true;
       allow write: if staff('teach');
@@ -131,6 +149,8 @@ service cloud.firestore {
     match /prayers/{id}       { allow read: if true; allow write: if staff('prayers'); }
     match /schedule/{id}      { allow read: if true; allow write: if staff('schedule'); }
     // Dîmes et cotisations : réservé au titulaire du rôle ayant le droit « finance » (même l'administrateur général n'y accède pas)
+    // Pointage des présences (cultes, prières, veillées) : administrateur ou rôle « pointage »
+    match /attendance/{id}    { allow read, write: if staff('pointage'); }
     match /finance/{id}       { allow read, write: if hasPerm('finance'); }
     match /dayVerses/{id}     { allow read: if true; allow write: if staff('verset'); }
     match /verseRotation/{id} { allow read: if true; allow write: if staff('verset'); }
